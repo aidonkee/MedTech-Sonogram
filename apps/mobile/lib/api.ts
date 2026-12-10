@@ -3,9 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 
 export type * from '../../gateway/src/types';
 
-/** Адрес шлюза: EXPO_PUBLIC_API_URL или локальный шлюз (10.0.2.2 — хост для Android-эмулятора). */
-export const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ?? (Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787');
+/** Адрес шлюза: EXPO_PUBLIC_API_URL ('same-origin' — веб-демо со шлюза) или локальный шлюз (10.0.2.2 — хост для Android-эмулятора). */
+const url = process.env.EXPO_PUBLIC_API_URL;
+export const API_URL = url === 'same-origin' ? '' : url || (Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787');
 
 /** SecureStore на телефоне, localStorage в веб-демо. */
 export const store = {

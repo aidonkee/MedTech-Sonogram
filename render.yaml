@@ -1,0 +1,18 @@
+# Render Blueprint: шлюз + веб-демо из Dockerfile. Секреты задаются в панели Render, не в репозитории.
+services:
+  - type: web
+    name: mydoc-gateway
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MOCK_MYDOC
+        value: "1"
+      - key: DEMO_MODE
+        value: "1"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GREEN_API_URL
+        sync: false

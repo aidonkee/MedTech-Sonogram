@@ -12,7 +12,7 @@
 
 ## 2. Стек (меняется только по согласованию)
 - `apps/mobile`: Expo (последний SDK), TypeScript strict, expo-router, NativeWind, **react-native-reusables** (shadcn/ui для RN), TanStack Query, expo-secure-store, @expo/vector-icons.
-- `apps/gateway`: Node 22, Hono, zod, better-sqlite3, hono/jwt. Типизированный клиент для приложения — `hc<AppType>` из `hono/client`.
+- `apps/gateway`: Node 22, Hono, zod, better-sqlite3, hono/jwt. Контракт — типы в `apps/gateway/src/types.ts`; приложение импортирует их через `import type` и ходит в шлюз через `lib/api.ts` (fetch).
 - npm workspaces. Не использовать: turborepo/nx, redux, axios, moment/dayjs-tz, lodash.
 
 ## 3. UI
@@ -46,4 +46,8 @@
 - Если требование неясно, смотри ТЗ (ссылки в `PLAN.md`). Если решить нельзя, добавь вопрос в `docs/QUESTIONS.md` и сделай простейший вариант.
 
 ## 7. Команды
-Появятся на этапе 0: `npm install`, `npm run dev:gateway`, `npm run dev:mobile`, `npm run typecheck`.
+- `npm install` — зависимости всех пакетов (корневые `overrides` держат одну копию react-native).
+- `npm run dev:gateway` — шлюз на :8787 со встроенным mock MyDoc; `npm run dev:mobile` — Expo (`w` — веб, QR — Expo Go).
+- `npm run typecheck`, `npm test`.
+- `npm -w gateway run clinic:add`, `npm -w gateway run doctor:add` — подключить клинику и врача.
+- Компоненты RNR: CLI требует доступа к ui.shadcn.com; без него JSON компонента берётся из `https://reactnativereusables.com/r/nativewind/<name>.json`.

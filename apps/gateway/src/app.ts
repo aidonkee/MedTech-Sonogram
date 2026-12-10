@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { Hono } from 'hono';
+import { serveStatic } from '@hono/node-server/serve-static';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { HTTPException } from 'hono/http-exception';
@@ -24,6 +26,12 @@ app.route('/p', patient);
 app.route('/d', doctor);
 app.route('/', common);
 app.route('/ai', ai);
+
+// Веб-демо приложения (expo export -p web) с того же адреса, что и API.
+if (env.webDir && existsSync(env.webDir)) {
+  app.use('*', serveStatic({ root: env.webDir }));
+  app.get('*', serveStatic({ path: `${env.webDir}/index.html` }));
+}
 
 app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
