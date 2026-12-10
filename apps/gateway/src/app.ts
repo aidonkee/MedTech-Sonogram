@@ -1,0 +1,34 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { logger } from 'hono/logger';
+import { HTTPException } from 'hono/http-exception';
+import { auth, account, requireUser } from './auth.ts';
+import { patient } from './routes/patient.ts';
+import { doctor, common } from './routes/doctor.ts';
+import { ai } from './ai.ts';
+import { mock } from './mock/server.ts';
+import { MyDocError } from './mydoc/client.ts';
+import { clinics } from './db.ts';
+import { env } from './env.ts';
+
+export const app = new Hono();
+app.use('*', cors());
+app.use('*', logger((s) => console.log(s.replace(/\?.*$/, '')))); // без query-параметров в логах
+
+app.get('/health', (c) => c.json({ ok: true, clinics: clinics.all().length, mock: env.mock }));
+if (env.mock) app.route('/mock/api', mock);
+app.route('/auth', auth);
+app.use('/me/*', requireUser).use('/me', requireUser).use('/p/*', requireUser).use('/d/*', requireUser).use('/templates', requireUser).use('/ai/*', requireUser);
+app.route('/me', account);
+app.route('/p', patient);
+app.route('/d', doctor);
+app.route('/', common);
+app.route('/ai', ai);
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+  if (err instanceof MyDocError) return c.json({ error: err.message }, err.status as 400);
+  if ((err as any)?.name === 'ZodError') return c.json({ error: 'Проверьте введённые данные' }, 400);
+  console.error(err);
+  return c.json({ error: 'Внутренняя ошибка сервера' }, 500);
+});
