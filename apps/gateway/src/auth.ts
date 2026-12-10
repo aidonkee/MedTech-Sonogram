@@ -104,7 +104,7 @@ export function access(c: Context<AuthEnv>, role: Role): { clinic: Clinic; id: n
 }
 
 export const account = new Hono<AuthEnv>()
-  .get('/me', async (c) => {
+  .get('/', async (c) => {
     if (c.req.query('refresh')) await syncPatientLinks(c.var.user);
     return c.json(me(c.var.user.id));
   })

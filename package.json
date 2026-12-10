@@ -1,11 +1,18 @@
 {
   "name": "medtech-sonogram",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev:gateway": "npm -w gateway run dev",
     "dev:mobile": "npm -w mobile run dev",
     "typecheck": "npm -w gateway run typecheck && npm -w mobile run typecheck",
     "test": "npm -w gateway test"
+  },
+  "overrides": {
+    "react-native": "0.88.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
