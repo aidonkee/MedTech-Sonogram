@@ -1,10 +1,11 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 export type * from '../../gateway/src/types';
 
-/** Адрес шлюза: EXPO_PUBLIC_API_URL ('same-origin' — веб-демо со шлюза) или локальный шлюз (10.0.2.2 — хост для Android-эмулятора). */
-const url = process.env.EXPO_PUBLIC_API_URL;
+/** Адрес шлюза: EXPO_PUBLIC_API_URL ('same-origin' — веб-демо со шлюза), иначе expo.extra.apiUrl из app.json, иначе локальный шлюз (10.0.2.2 — хост для Android-эмулятора). */
+const url = process.env.EXPO_PUBLIC_API_URL || (Constants.expoConfig?.extra?.apiUrl as string | undefined);
 export const API_URL = url === 'same-origin' ? '' : url || (Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787');
 
 /** SecureStore на телефоне, localStorage в веб-демо. */

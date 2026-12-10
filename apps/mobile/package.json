@@ -7,7 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "publish:expo-go": "eas update --channel expo-go --platform all --message \"demo\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

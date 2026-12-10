@@ -44,7 +44,10 @@
       "@react-native-community/datetimepicker"
     ],
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "sdkVersion"
+    },
+    "extra": {
+      "apiUrl": ""
     }
   }
 }

@@ -9,17 +9,11 @@
       "channel": "preview",
       "android": {
         "buildType": "apk"
-      },
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://CHANGE-ME-gateway-url"
       }
     },
     "production": {
       "channel": "production",
-      "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://CHANGE-ME-gateway-url"
-      }
+      "autoIncrement": true
     }
   },
   "submit": {
