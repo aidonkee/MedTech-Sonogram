@@ -5,7 +5,8 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomInt } from 'node:crypto';
 import { db, clinics, hash, checkHash, digits, type Clinic, type Link } from './db.ts';
-import { all } from './mydoc/client.ts';
+import { all, call } from './mydoc/client.ts';
+import { refs } from './mydoc/mappers.ts';
 import { env } from './env.ts';
 import type { AuthResponse, Me, OtpResponse, Role } from './types.ts';
 
@@ -111,6 +112,29 @@ export const account = new Hono<AuthEnv>()
   .post('/password', zValidator('json', z.object({ password: z.string().min(6, 'Минимум 6 символов') })), (c) => {
     db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash(c.req.valid('json').password), c.var.user.id);
     return c.json({ ok: true });
+  })
+  // Клиники и филиалы для первой записи, когда карточки ещё нет.
+  .get('/clinics', async (c) =>
+    c.json(await Promise.all(clinics.all().map(async (cl) => ({ id: cl.id, name: cl.name, branches: (await refs(cl)).branches }))))
+  )
+  // Новый пациент (ТЗ §2.1, §2.4): ИИН — главный ключ, телефон берём из подтверждённого входа, дубли не создаём.
+  .post('/register', zValidator('json', z.object({
+    clinicId: z.string(), branchId: z.number(), fio: z.string().trim().min(5, 'Введите ФИО полностью'),
+    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), sex: z.enum(['0', '1']), iin: z.string().regex(/^\d{12}$/, 'ИИН — 12 цифр'),
+  })), async (c) => {
+    const b = c.req.valid('json'), user = c.var.user;
+    const clinic = clinics.get(b.clinicId);
+    if (!clinic) throw new HTTPException(404, { message: 'Клиника не найдена' });
+    const [same] = await all<any>(clinic, '/patients', { iin: b.iin }, 0);
+    if (same && digits(same.phone) !== user.phone)
+      throw new HTTPException(409, { message: 'Карта с этим ИИН уже есть в клинике с другим номером. Обратитесь в регистратуру' });
+    const id = same?.id ?? (await call<{ id: number }>(clinic, 'POST', '/patients', { body: {
+      branch_id: b.branchId, source: clinic.source_id, country_id: clinic.country_id, cl_name: b.fio,
+      cl_dob: b.dob.split('-').reverse().join('.'), cl_sex: b.sex, cl_phone: user.phone, cl_resident: 1, cl_iin: b.iin,
+    } })).Data.id;
+    addLink(user.id, clinic.id, 'patient', id);
+    db.prepare('UPDATE users SET name = ? WHERE id = ?').run(b.fio, user.id);
+    return c.json(me(user.id));
   })
   .post('/push-token', zValidator('json', z.object({ token: z.string() })), (c) => {
     db.prepare('INSERT OR REPLACE INTO push_tokens VALUES (?, ?)').run(c.var.user.id, c.req.valid('json').token);

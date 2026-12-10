@@ -1,5 +1,5 @@
 import { ActivityIndicator, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Empty } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -13,7 +13,8 @@ export default function Index() {
   if (link) return <Redirect href={link.role === 'doctor' ? '/(doctor)' : '/(patient)'} />;
   return (
     <View className="flex-1 justify-center p-6">
-      <Empty text="Мы не нашли вашу карту в подключённых клиниках. Если вы записывались по другому номеру, войдите с ним или обратитесь в регистратуру." action="Проверить снова" onPress={refresh} />
+      <Empty text="Мы не нашли вашу карту по этому номеру. Если вы новый пациент, заведите карту и запишитесь на приём." action="Записаться впервые" onPress={() => router.push('/register')} />
+      <Button variant="ghost" onPress={refresh}><Text>Проверить снова</Text></Button>
       <Button variant="ghost" onPress={signOut}><Text>Выйти</Text></Button>
     </View>
   );

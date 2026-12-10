@@ -10,6 +10,7 @@ type Session = {
   signOut: () => Promise<void>;
   choose: (l: ClinicLink) => void;
   refresh: () => Promise<void>;
+  update: (m: Me) => Promise<void>;
 };
 
 const Ctx = React.createContext<Session>(null!);
@@ -70,6 +71,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       store.set('link', JSON.stringify({ clinicId: l.clinicId, role: l.role }));
     },
     refresh: async () => apply(await api<Me>('/me', { query: { refresh: 1 } })),
+    update: apply,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Row, Screen } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useSession } from '@/lib/session';
 
@@ -23,6 +24,9 @@ export default function Clinics() {
           }}
         />
       ))}
+      <Button variant="ghost" onPress={() => router.push('/register')}>
+        <Text>Записаться в другую клинику</Text>
+      </Button>
     </Screen>
   );
 }

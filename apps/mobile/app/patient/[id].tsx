@@ -20,7 +20,7 @@ export default function PatientScreen() {
             <Stack.Screen options={{ title: p.fio.split(' ').slice(0, 2).join(' ') }} />
             <Text variant="h3">{p.fio}</Text>
             <Text className="text-muted-foreground">
-              {[p.dob && `${formatDay(p.dob)} г. р.`, p.sex === 1 ? 'муж.' : p.sex === 2 ? 'жен.' : '', formatPhone(p.phone), p.iin && `ИИН ${p.iin}`].filter(Boolean).join(' · ')}
+              {[p.dob && `${formatDay(p.dob)} г. р.`, p.sex === 1 ? 'муж.' : 'жен.', formatPhone(p.phone), p.iin && `ИИН ${p.iin}`].filter(Boolean).join(' · ')}
             </Text>
             <Button size="lg" onPress={() => router.push({ pathname: '/protocol', params: { patientId: p.id, appointmentId } })}>
               <Text>Заполнить протокол</Text>

@@ -31,6 +31,7 @@ export default function RootLayout() {
             <Stack.Screen name="patient/[id]" options={{ title: 'Пациент' }} />
             <Stack.Screen name="protocol" options={{ title: 'Протокол', presentation: 'modal' }} />
             <Stack.Screen name="clinics" options={{ title: 'Клиника', presentation: 'modal' }} />
+            <Stack.Screen name="register" options={{ title: 'Новая карта' }} />
           </Stack>
           <PortalHost />
         </ThemeProvider>

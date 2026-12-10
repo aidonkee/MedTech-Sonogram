@@ -44,7 +44,7 @@ export default function Profile() {
         icon="medical-outline"
         title={link.clinicName}
         subtitle={link.role === 'doctor' ? 'Кабинет врача' : 'Кабинет пациента'}
-        onPress={me!.links.length > 1 ? () => router.push('/clinics') : undefined}
+        onPress={() => router.push('/clinics')}
       />
       {link.role === 'patient' && (
         <>

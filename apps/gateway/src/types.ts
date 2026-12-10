@@ -28,3 +28,4 @@ export type Notice = { id: number; date: string; text: string; appointmentId: nu
 export type TemplateField = { id: string; label: string; type: 'text' | 'textarea' | 'select'; required?: boolean; options?: string[]; placeholder?: string };
 export type Template = { id: string; title: string; fields: TemplateField[] };
 export type Protocol = { id: number; templateId: string; patientId: number; appointmentId: number | null; values: Record<string, string>; status: 'pending' | 'synced' };
+export type ClinicInfo = { id: string; name: string; branches: Branch[] };
