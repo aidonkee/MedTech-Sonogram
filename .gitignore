@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+dist/
+web-build/
+.expo/
+ios/
+android/
+*.apk
+*.ipa
+.DS_Store
