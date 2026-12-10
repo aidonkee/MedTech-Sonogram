@@ -11,15 +11,18 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "kz.mydoc.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "kz.sonogram.mydoc",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "kz.mydoc.app"
+      "package": "kz.sonogram.mydoc"
     },
     "web": {
       "bundler": "metro",
@@ -39,6 +42,9 @@
       "expo-status-bar",
       "expo-secure-store",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

@@ -2,7 +2,7 @@
 import type { Clinic } from '../db.ts';
 import { db } from '../db.ts';
 import { all, num } from './client.ts';
-import { dateOf, timeOf, today } from '../time.ts';
+import { dateOf, hhmm, today } from '../time.ts';
 import { templates } from '../templates/index.ts';
 import type { Appointment, MedRecord, PatientProfile } from '../types.ts';
 
@@ -29,22 +29,23 @@ export function appointment(clinic: Clinic, j: any, r: Refs, patientName?: strin
   const active = j.rec_status === 1;
   return {
     id: j.id, clinicId: clinic.id, branchId: j.branch_id, branchName: r.branch.get(j.branch_id) ?? '',
-    date: dateOf(j.timefrom), timeFrom: timeOf(j.timefrom), timeTo: timeOf(j.timeto),
+    date: dateOf(j.day), timeFrom: hhmm(j.timefrom), timeTo: hhmm(j.timeto),
     doctorId: j.master_id, doctorName: r.user.get(j.master_id) ?? 'Врач',
     services: details.map((d: any) => ({ id: d.service_id, name: r.service.get(d.service_id) ?? 'Услуга' })),
     cost: details.reduce((a: number, d: any) => a + num(d.cost), 0),
     status: j.status, statusText: active ? STATUS[j.status] ?? '' : 'Отменена', active,
-    upcoming: active && j.timeto > Date.now() / 1000, patientId: j.patient_id, patientName,
+    upcoming: active && j.day + j.timeto > Date.now() / 1000, patientId: j.patient_id, patientName,
   };
 }
 
 export function profile(p: any, r: Refs): PatientProfile {
-  return { id: p.id, fio: p.fio, dob: p.dob, sex: p.sex, phone: p.phone, iin: p.iin ?? '', branchName: r.branch.get(p.branch_id) ?? '' };
+  return { id: p.id, fio: p.fio, dob: /^\d\d\.\d\d\.\d{4}$/.test(p.dob) ? p.dob.split('.').reverse().join('-') : p.dob, sex: p.sex, phone: p.phone, iin: p.iin ?? '', branchName: r.branch.get(p.branch_id) ?? '' };
 }
 
 /** Медкарта: осмотры из MyDoc + протоколы из outbox шлюза (ожидают метода записи в MyDoc). */
 export async function records(clinic: Clinic, patientId: number, r: Refs): Promise<MedRecord[]> {
-  const seeings = await all<any>(clinic, '/patient-seeing', { patient_id: patientId }, 60);
+  // На части подписчиков /patient-seeing отвечает «Ресурс не найден» — тогда показываем только протоколы приложения.
+  const seeings = await all<any>(clinic, '/patient-seeing', { patient_id: patientId }, 60).catch(() => []);
   const fromMyDoc: MedRecord[] = seeings.map((s) => ({
     id: `mydoc-${s.id}`, source: 'mydoc', date: dateOf(s.create_date), doctorName: r.user.get(s.user_id) ?? 'Врач',
     branchName: r.branch.get(s.branch_id) ?? '', title: s.details?.[0]?.group_name === 'Жалобы' ? 'Консультация' : 'Осмотр',

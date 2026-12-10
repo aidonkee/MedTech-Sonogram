@@ -6,9 +6,9 @@ import { access, type AuthEnv } from '../auth.ts';
 import { db, digits, type Clinic } from '../db.ts';
 import { all } from '../mydoc/client.ts';
 import { appointment, profile, records, refs } from '../mydoc/mappers.ts';
-import { dayStart, stamp, timeOf, today } from '../time.ts';
+import { dayStart, hhmm, stamp, today } from '../time.ts';
 import { templates } from '../templates/index.ts';
-import { notices } from './patient.ts';
+import { logData, notices } from './patient.ts';
 import type { PatientCard, Protocol, ScheduleDay } from '../types.ts';
 
 /** Филиалы, к которым у врача есть доступ в MyDoc (должности сотрудника). */
@@ -52,9 +52,9 @@ export const doctor = new Hono<AuthEnv>()
     const own = await branchesOf(clinic, id);
     if (branchId && !own.has(branchId)) throw new HTTPException(403, { message: 'Нет доступа к филиалу' });
     const r = await refs(clinic);
-    const work = (await all<any>(clinic, '/worktime', { user_id: id, day: dayStart(date) }, 300))
+    const work = (await all<any>(clinic, '/worktime', { doc_id: id, day: dayStart(date) }, 300))
       .filter((w) => own.has(w.branch_id) && (!branchId || w.branch_id === branchId))
-      .map((w) => ({ branchId: w.branch_id, branchName: r.branch.get(w.branch_id) ?? '', from: timeOf(w.time_from), to: timeOf(w.time_to) }));
+      .map((w) => ({ branchId: w.branch_id, branchName: r.branch.get(w.branch_id) ?? '', from: hhmm(w.time_from), to: hhmm(w.time_to) }));
     const journal = (await all<any>(clinic, '/journal', { master_id: id, day: date }, 15))
       .filter((j) => j.rec_status === 1 && own.has(j.branch_id) && (!branchId || j.branch_id === branchId));
     const appointments = [];
@@ -108,7 +108,7 @@ export const doctor = new Hono<AuthEnv>()
   .get('/:clinicId/notifications', async (c) => {
     const { clinic, id } = access(c, 'doctor');
     const log = await all<any>(clinic, '/journaldatalog', { operation_date_from: Math.floor(Date.now() / 1000) - 7 * 86400 }, 60);
-    return c.json(notices(log.filter((l) => l.data?.[0]?.v8 === id)));
+    return c.json(notices(log.filter((l) => +logData(l).v8 === id)));
   });
 
 export const common = new Hono().get('/templates', (c) => c.json(templates));

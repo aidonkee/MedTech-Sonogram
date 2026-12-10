@@ -63,12 +63,12 @@ export async function call<T>(
   return json;
 }
 
-/** GET со всеми страницами (offset или cursor), не больше 10 страниц. */
+/** GET со всеми страницами (offset или cursor), не больше 10 страниц. MyDoc отклоняет лишние параметры: page только для offset. */
 export async function all<T>(clinic: Clinic, path: string, query: Query = {}, ttl = 30): Promise<T[]> {
   const out: T[] = [];
   let page = 1, cursor: string | undefined;
   for (let i = 0; i < 10; i++) {
-    const r = await call<T[]>(clinic, 'GET', path, { query: { ...query, limit: 100, page: cursor ? undefined : page, cursor }, ttl });
+    const r = await call<T[]>(clinic, 'GET', path, { query: { ...query, limit: 100, page: page > 1 ? page : undefined, cursor }, ttl });
     out.push(...(r.Data ?? []));
     const p = r.Pagination;
     if (p?.NextCursor && p.HasMore) cursor = p.NextCursor;

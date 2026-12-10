@@ -12,6 +12,12 @@ services:
         value: "1"
       - key: DEMO_MODE
         value: "1"
+      - key: MYDOC_TOKEN # токен тестового сервера MyDoc от организаторов — только здесь, не в репозитории
+        sync: false
+      - key: MYDOC_CLINIC_NAME
+        value: Клиника MD (тестовый сервер MyDoc)
+      - key: MYDOC_SOURCE_ID # id из /patientsources подписчика (нужен для регистрации и записи)
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: GREEN_API_URL

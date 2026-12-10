@@ -7,11 +7,12 @@ const at = (date: string, time: string) => dayStart(date) + secOf(time);
 
 function journal(id: number, patient_id: number, master_id: number, branch_id: number, date: string, time: string,
   svc: { id: number; cost: number; duration: number }, status: number) {
-  const timefrom = at(date, time);
+  // Как в реальном API: day — полночь (ts), timefrom/timeto — секунды от начала дня.
+  const timefrom = secOf(time), created = at(date, time) - 7 * 86400;
   return {
-    id, patient_id, dateadd: timefrom - 7 * 86400, day: dayStart(date), timefrom, timeto: timefrom + svc.duration,
+    id, patient_id, dateadd: created, day: dayStart(date), timefrom, timeto: timefrom + svc.duration,
     send_notice: 1, comment: '', master_id, status, rec_status: 1, token: `tok${id}`, branch_id, 'reg_from ': 1,
-    last_update_time: stamp(timefrom - 7 * 86400),
+    last_update_time: stamp(created),
     details: [{ detail_id: id * 10, service_id: svc.id, cost: svc.cost, serv_cost: svc.cost, sal_value: 0, duration: svc.duration, detail_status: 1 }],
   };
 }
@@ -23,7 +24,7 @@ const seeing = (id: number, patient_id: number, user_id: number, branch_id: numb
 });
 
 const patient = (id: number, branch_id: number, fio: string, dob: string, sex: number, phone: string, iin: string) => ({
-  id, branch_id, fio, is_teen: 0, description: null, dob, sex, phone, iin, resident: 1, passport: null, address: null,
+  id, branch_id, fio, is_teen: 0, description: null, dob: dob.split('-').reverse().join('.'), sex, phone: phone.replace(/\D/g, ''), iin, resident: 1, passport: null, address: null,
   flat_num: null, createdate: dayStart('2025-01-15'), pac_city: null, online_access: 1, send_notice: 1, reg_from: 0,
   last_update_time: stamp(dayStart('2025-01-15')),
 });
@@ -41,8 +42,8 @@ function worktime(rows: { user: number; branch: number; from: string; to: string
     const date = addDays(today(), i);
     if (new Date(dayStart(date) * 1000 + 5 * 3600e3).getUTCDay() === 0) continue;
     for (const r of rows)
-      out.push({ id: id++, branch_id: r.branch, day: dayStart(date), doc_id: r.user, user_id: r.user,
-        time_from: at(date, r.from), time_to: at(date, r.to), date_added: dayStart(date), is_staff: 1 });
+      out.push({ id: id++, branch_id: r.branch, day: dayStart(date), doc_id: r.user, user_id: 0,
+        time_from: secOf(r.from), time_to: secOf(r.to), date_added: dayStart(date), is_staff: 1 });
   }
   return out;
 }

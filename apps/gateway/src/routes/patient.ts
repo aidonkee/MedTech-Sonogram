@@ -47,9 +47,15 @@ export const patient = new Hono<AuthEnv>()
   .get('/:clinicId/branches', async (c) => c.json((await refs(access(c, 'patient').clinic)).branches))
   .get('/:clinicId/booking/services', zValidator('query', z.object({ branchId: z.coerce.number() })), async (c) => {
     const { clinic } = access(c, 'patient');
-    const r = await call<any>(clinic, 'GET', '/bookingservices', { query: { branch_id: c.req.valid('query').branchId }, ttl: 60 });
-    const cats = new Map<number, string>(r.Data.categories.map((k: any) => [k.id, k.name]));
-    return c.json<BookingService[]>(r.Data.services.map((s: any) => ({
+    const branchId = c.req.valid('query').branchId;
+    const r = await call<any>(clinic, 'GET', '/bookingservices', { query: { branch_id: branchId }, ttl: 60 });
+    let { categories, services } = r.Data;
+    if (!services.length) { // свободных окон нет — показываем каталог услуг филиала, чтобы было видно, на что можно записаться
+      categories = await all<any>(clinic, '/servicecategories', { branch_id: branchId }, 600);
+      services = (await all<any>(clinic, '/services', { branch_id: branchId, status: 1 }, 600)).filter((s) => s.isonline === 1);
+    }
+    const cats = new Map<number, string>(categories.map((k: any) => [k.id, k.name]));
+    return c.json<BookingService[]>(services.map((s: any) => ({
       id: s.id, name: s.name, category: cats.get(s.cat_id) ?? '', cost: num(s.minCost ?? s.cost), duration: s.duration, firstDate: s.first_date ?? null,
     })));
   })
@@ -111,12 +117,16 @@ export const patient = new Hono<AuthEnv>()
     const { clinic, id } = access(c, 'patient');
     const from = Math.floor(Date.now() / 1000) - 30 * 86400;
     const log = await all<any>(clinic, '/journaldatalog', { operation_date_from: from }, 60);
-    return c.json(notices(log.filter((l) => l.data?.[0]?.v1 === id)));
+    return c.json(notices(log.filter((l) => +logData(l).v1 === id)));
   });
 
 const VERB: Record<number, string> = { 14: 'Создана запись', 15: 'Запись изменена', 16: 'Запись отменена' };
+/** data в /journaldatalog приходит JSON-строкой (в документации — массивом). */
+export const logData = (l: any): Record<string, any> => {
+  try { return (typeof l.data === 'string' ? JSON.parse(l.data) : Array.isArray(l.data) ? l.data[0] : l.data) ?? {}; } catch { return {}; }
+};
 export const notices = (log: any[]): Notice[] =>
   log.map((l) => {
-    const d = l.data?.[0] ?? {};
+    const d = logData(l);
     return { id: l.id, appointmentId: l.jr_id, date: dateOf(l.operation_date), text: `${VERB[l.operation_type] ?? "Изменение записи"}: ${dateOf(d.v2).split("-").reverse().join(".")} в ${hhmm(d.v3)}` };
   }).reverse();

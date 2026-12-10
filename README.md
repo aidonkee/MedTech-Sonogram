@@ -73,7 +73,9 @@ npm -w gateway run clinic:add -- clinic-1 "Название клиники" <т�
 npm -w gateway run doctor:add -- clinic-1 <user_id в MyDoc> +77001234567 <пароль>
 ```
 
-**Деплой.** `Dockerfile` собирает шлюз и веб-версию приложения в один контейнер: API и веб открываются по одному адресу. `render.yaml` — готовый Blueprint для Render. Мобильные сборки делаются через `apps/mobile/eas.json`: профиль `preview` собирает APK. Перед сборкой укажите в нём адрес шлюза.
+**Тестовый сервер MyDoc.** Клиника подключается без CLI через переменные окружения шлюза: `MYDOC_TOKEN`, `MYDOC_CLINIC_NAME`, `MYDOC_SOURCE_ID` (в `apps/gateway/.env` локально или в панели хостинга). Врачи привязываются автоматически: в `/users.username` у подписчика хранится телефон сотрудника.
+
+**Деплой и сборки.** `Dockerfile` собирает шлюз и веб-версию приложения в один контейнер, `render.yaml` — готовый Blueprint для Render. Сборки для TestFlight и APK и обновления через EAS Update описаны по шагам в [`docs/BUILDS.md`](docs/BUILDS.md).
 
 Проверки:
 ```bash

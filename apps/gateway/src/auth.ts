@@ -24,8 +24,8 @@ export const upsertUser = (p: string, name?: string) => {
 export const addLink = (userId: number, clinicId: string, role: Role, mydocId: number) =>
   db.prepare('INSERT OR REPLACE INTO links VALUES (?, ?, ?, ?)').run(userId, clinicId, role, mydocId);
 
-/** Пациент = карточка MyDoc с тем же телефоном. Ищем во всех клиниках, ИИН у MyDoc остаётся главным ключом карточки. */
-export async function syncPatientLinks(user: User) {
+/** Пациент = карточка MyDoc с тем же телефоном, врач = сотрудник с этим телефоном в логине. Ищем во всех клиниках, ИИН у MyDoc остаётся главным ключом карточки. */
+export async function syncLinks(user: User) {
   for (const clinic of clinics.all()) {
     const found = await all<any>(clinic, '/patients', { phone: user.phone }, 300).catch(() => []);
     const p = found.find((x) => digits(x.phone) === user.phone);
@@ -33,6 +33,9 @@ export async function syncPatientLinks(user: User) {
       addLink(user.id, clinic.id, 'patient', p.id);
       if (!user.name) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(p.fio, user.id);
     }
+    // Врач: у части подписчиков логин сотрудника в /users — его телефон. Иначе привязка через `npm run doctor:add`.
+    const staff = (await all<any>(clinic, '/users', {}, 600).catch(() => [])).find((u) => digits(u.username ?? '') === user.phone);
+    if (staff) addLink(user.id, clinic.id, 'doctor', staff.id);
   }
 }
 
@@ -46,7 +49,7 @@ export function me(userId: number): Me {
 }
 
 async function issue(user: User): Promise<AuthResponse> {
-  await syncPatientLinks(user);
+  await syncLinks(user);
   const token = await sign({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 30 * 86400 }, env.jwtSecret);
   return { token, me: me(user.id) };
 }
@@ -106,7 +109,7 @@ export function access(c: Context<AuthEnv>, role: Role): { clinic: Clinic; id: n
 
 export const account = new Hono<AuthEnv>()
   .get('/', async (c) => {
-    if (c.req.query('refresh')) await syncPatientLinks(c.var.user);
+    if (c.req.query('refresh')) await syncLinks(c.var.user);
     return c.json(me(c.var.user.id));
   })
   .post('/password', zValidator('json', z.object({ password: z.string().min(6, 'Минимум 6 символов') })), (c) => {

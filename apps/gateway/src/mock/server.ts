@@ -43,11 +43,11 @@ const active = (s: Sub, master: number, date: string, exceptId?: number) =>
 function windows(s: Sub, master: number, branch: number, date: string, exceptId?: number) {
   const base = dayStart(date);
   const nowSec = date === today() ? Math.ceil((Date.now() / 1000 - base) / 300) * 300 : 0;
-  const busy = active(s, master, date, exceptId).map((j) => [j.timefrom - base, j.timeto - base]).sort((a, b) => a[0] - b[0]);
+  const busy = active(s, master, date, exceptId).map((j) => [j.timefrom, j.timeto]).sort((a, b) => a[0] - b[0]);
   const out: [number, number][] = [];
-  for (const w of s.worktime.filter((w) => w.user_id === master && w.branch_id === branch && w.day === base)) {
-    let from = Math.max(w.time_from - base, nowSec);
-    const to = w.time_to - base;
+  for (const w of s.worktime.filter((w) => w.doc_id === master && w.branch_id === branch && w.day === base)) {
+    let from = Math.max(w.time_from, nowSec);
+    const to = w.time_to;
     for (const [bf, bt] of busy) {
       if (bt <= from || bf >= to) continue;
       if (bf > from) out.push([from, bf]);
@@ -69,7 +69,8 @@ const fits = (w: [number, number][], from: number, dur: number) => w.some(([a, b
 function log(s: Sub, j: any, operation_type: number) {
   s.journaldatalog.push({
     id: s.journaldatalog.length + 1, jr_id: j.id, author_id: 0, operation_type, operation_date: Math.floor(Date.now() / 1000), branch_id: j.branch_id,
-    data: [{ v1: j.patient_id, v2: j.day, v3: j.timefrom - j.day, v4: j.timeto - j.day, v5: j.timeto - j.timefrom, v6: j.comment, v7: 'ffffff', v8: j.master_id, v9: j.status, v10: 1, v11: '', v12: j['reg_from '] }],
+    // В реальном API data — JSON-строка, v1 бывает строкой
+    data: JSON.stringify({ v1: String(j.patient_id), v2: j.day, v3: j.timefrom, v4: j.timeto, v5: j.timeto - j.timefrom, v6: j.comment, v7: 'ffffff', v8: j.master_id, v9: j.status, v10: 1, v11: '' }),
   });
 }
 
@@ -85,7 +86,7 @@ mock.use('*', async (c, next) => {
 const OFFSET = ['branches', 'patientsources', 'services', 'servicecategories', 'worktime', 'users', 'positions', 'userpositions', 'paymentchecks', 'countries'] as const;
 const CURSOR = ['patients', 'patient-seeing', 'journal', 'journaldatalog', 'journalpayments'] as const;
 for (const name of OFFSET) mock.get(`/${name}`, (c) => page(c, filter((c.var.s as any)[name], c.req.query() as Record<string, string>), false));
-for (const name of CURSOR) mock.get(`/${name}`, (c) => page(c, filter((c.var.s as any)[name], c.req.query() as Record<string, string>), true));
+for (const name of CURSOR) mock.get(`/${name}`, (c) => c.req.query('page') ? fail(c, "Неизвестные параметры запроса: 'page'.", 400) : page(c, filter((c.var.s as any)[name], c.req.query() as Record<string, string>), true));
 mock.get('/branches/:id', (c) => {
   const b = c.var.s.branches.find((x) => x.id === +c.req.param('id'));
   return b ? ok(c, b) : fail(c, `Данные по фильтру [${c.req.param('id')}] не найдены или у вас нет прав на их просмотр.`, 404);
@@ -139,7 +140,7 @@ mock.post('/patients', async (c) => {
   const exists = s.patients.find((p) => p.iin && p.iin === b.cl_iin);
   if (exists) return ok(c, { id: exists.id });
   const p = { ...s.patients[0], id: Math.max(...s.patients.map((x) => x.id)) + 1, branch_id: +b.branch_id, fio: b.cl_name,
-    dob: String(b.cl_dob).split('.').reverse().join('-'), sex: +b.cl_sex, phone: `+${digits(b.cl_phone)}`, iin: b.cl_iin ?? '', last_update_time: stamp() };
+    dob: String(b.cl_dob), sex: +b.cl_sex, phone: digits(b.cl_phone), iin: b.cl_iin ?? '', last_update_time: stamp() };
   s.patients.push(p);
   return ok(c, { id: p.id });
 });
@@ -150,7 +151,7 @@ async function place(c: Context<{ Variables: { s: Sub } }>, b: any, existing?: a
   if (!provides(s, master, svc) || servicesOf(s, svc).some((x) => x.branch_id !== branch)) return fail(c, 'Одна или несколько услуг недоступны для выбранного мастера/филиала.');
   const dur = duration(s, svc), from = secOf(b.time_from);
   if (!fits(windows(s, master, branch, b.day, existing?.id), from, dur)) {
-    const anyWork = s.worktime.some((w) => w.user_id === master && w.day === dayStart(b.day));
+    const anyWork = s.worktime.some((w) => w.doc_id === master && w.day === dayStart(b.day));
     return fail(c, anyWork ? 'Выбранное время уже занято. Выберите другое.' : 'Выбранное время недоступно (нет подходящего окна).');
   }
   return { svc, dur, from, branch, master };
@@ -168,10 +169,10 @@ mock.post('/appointments', async (c) => {
   const isNew = !patient;
   if (!patient) {
     patient = { ...s.patients[0], id: Math.max(...s.patients.map((x) => x.id)) + 1, branch_id: r.branch, fio: b.cl_name,
-      dob: String(b.cl_dob).split('.').reverse().join('-'), sex: +b.cl_sex, phone: `+${digits(b.cl_phone)}`, iin: b.cl_iin ?? '', last_update_time: stamp() };
+      dob: String(b.cl_dob), sex: +b.cl_sex, phone: digits(b.cl_phone), iin: b.cl_iin ?? '', last_update_time: stamp() };
     s.patients.push(patient);
   }
-  const id = Math.max(0, ...s.journal.map((j) => j.id)) + 1, timefrom = dayStart(b.day) + r.from;
+  const id = Math.max(0, ...s.journal.map((j) => j.id)) + 1, timefrom = r.from;
   const j = { id, patient_id: patient.id, dateadd: Math.floor(Date.now() / 1000), day: dayStart(b.day), timefrom, timeto: timefrom + r.dur,
     send_notice: 1, comment: 'Api', master_id: r.master, status: 1, rec_status: 1, token: `tok${id}`, branch_id: r.branch, 'reg_from ': +b.source, last_update_time: stamp(),
     details: servicesOf(s, r.svc).map((x, i) => ({ detail_id: id * 10 + i, service_id: x.id, cost: +x.cost, serv_cost: +x.cost, sal_value: 0, duration: x.duration, detail_status: 1 })) };
@@ -197,8 +198,8 @@ mock.patch('/appointments/:id', async (c) => {
   if (j.rec_status === 0) return fail(c, 'Запись отменена, перенос невозможен.');
   const r = await place(c, b, j);
   if (r instanceof Response) return r;
-  const old = { day: dateOf(j.day), time_from: hhmm(j.timefrom - j.day), master_id: j.master_id };
-  const timefrom = dayStart(b.day) + r.from;
+  const old = { day: dateOf(j.day), time_from: hhmm(j.timefrom), master_id: j.master_id };
+  const timefrom = r.from;
   Object.assign(j, { day: dayStart(b.day), timefrom, timeto: timefrom + r.dur, master_id: r.master, last_update_time: stamp(),
     details: servicesOf(s, r.svc).map((x, i) => ({ detail_id: j.id * 10 + i, service_id: x.id, cost: +x.cost, serv_cost: +x.cost, sal_value: 0, duration: x.duration, detail_status: 1 })) });
   log(s, j, 15);
