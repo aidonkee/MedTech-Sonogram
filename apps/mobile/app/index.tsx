@@ -7,8 +7,9 @@ import { useSession } from '@/lib/session';
 
 /** Точка входа: направляет во вход, в кабинет пациента или врача. */
 export default function Index() {
-  const { ready, me, link, refresh, signOut } = useSession();
+  const { ready, offline, retry, me, link, refresh, signOut } = useSession();
   if (!ready) return <View className="flex-1 items-center justify-center"><ActivityIndicator /></View>;
+  if (offline) return <View className="flex-1 justify-center p-6"><Empty text="Нет связи с сервером. Проверьте интернет." action="Повторить" onPress={retry} /></View>;
   if (!me) return <Redirect href="/login" />;
   if (link) return <Redirect href={link.role === 'doctor' ? '/(doctor)' : '/(patient)'} />;
   return (

@@ -10,7 +10,7 @@ services:
         generateValue: true
       - key: MOCK_MYDOC
         value: "1"
-      - key: DEMO_MODE
+      - key: DEMO_MODE # код входа на экране, пока нет Green API. Только для тестового сервера! С реальными пациентами — "0" и GREEN_API_URL
         value: "1"
       - key: MYDOC_TOKEN # токен тестового сервера MyDoc от организаторов — только здесь, не в репозитории
         sync: false

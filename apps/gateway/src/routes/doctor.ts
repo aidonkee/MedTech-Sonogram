@@ -46,9 +46,9 @@ export const doctor = new Hono<AuthEnv>()
     const own = await branchesOf(clinic, id);
     return c.json((await refs(clinic)).branches.filter((b) => own.has(b.id)));
   })
-  .get('/:clinicId/schedule', zValidator('query', z.object({ date: z.string().default(today()), branchId: z.coerce.number().optional() })), async (c) => {
+  .get('/:clinicId/schedule', zValidator('query', z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), branchId: z.coerce.number().optional() })), async (c) => {
     const { clinic, id } = access(c, 'doctor');
-    const { date, branchId } = c.req.valid('query');
+    const { date = today(), branchId } = c.req.valid('query');
     const own = await branchesOf(clinic, id);
     if (branchId && !own.has(branchId)) throw new HTTPException(403, { message: 'Нет доступа к филиалу' });
     const r = await refs(clinic);
@@ -100,8 +100,8 @@ export const doctor = new Hono<AuthEnv>()
     const { clinic, id } = access(c, 'doctor');
     const b = c.req.valid('json');
     checkRequired(b.templateId, b.values);
-    const row = db.prepare('UPDATE protocols SET values_json = ?, updated_at = ? WHERE id = ? AND clinic_id = ? AND doctor_id = ? RETURNING *')
-      .get(JSON.stringify(b.values), stamp(), +c.req.param('id'), clinic.id, id);
+    const row = db.prepare('UPDATE protocols SET template_id = ?, values_json = ?, updated_at = ? WHERE id = ? AND clinic_id = ? AND doctor_id = ? RETURNING *')
+      .get(b.templateId, JSON.stringify(b.values), stamp(), +c.req.param('id'), clinic.id, id);
     if (!row) throw new HTTPException(404, { message: 'Протокол не найден' });
     return c.json(toProtocol(row));
   })

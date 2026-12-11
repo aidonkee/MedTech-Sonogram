@@ -4,6 +4,8 @@ import { api, setOnUnauthorized, setToken, store, type AuthResponse, type Clinic
 
 type Session = {
   ready: boolean;
+  offline: boolean; // токен есть, но сервер недоступен
+  retry: () => void;
   me: Me | null;
   link: ClinicLink | null; // выбранная клиника и роль
   signIn: (r: AuthResponse) => Promise<void>;
@@ -28,6 +30,7 @@ const same = (a: ClinicLink, b: { clinicId: string; role: string }) => a.clinicI
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
   const [ready, setReady] = React.useState(false);
+  const [offline, setOffline] = React.useState(false);
   const [me, setMe] = React.useState<Me | null>(null);
   const [link, setLink] = React.useState<ClinicLink | null>(null);
 
@@ -45,19 +48,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setLink(null);
   };
 
-  React.useEffect(() => {
-    setOnUnauthorized(signOut);
+  const load = () => {
+    setOffline(false);
     store.get('token').then(async (t) => {
       if (t) {
         setToken(t);
-        await api<Me>('/me').then(apply, (e) => { if (e.status === 401) return signOut(); });
+        await api<Me>('/me').then(apply, (e) => (e.status === 401 ? signOut() : setOffline(true)));
       }
       setReady(true);
     });
+  };
+  React.useEffect(() => {
+    setOnUnauthorized(signOut);
+    load();
   }, []);
 
   const value: Session = {
     ready,
+    offline,
+    retry: load,
     me,
     link,
     signIn: async (r) => {

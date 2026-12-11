@@ -13,7 +13,8 @@ const chains = new Map<string, Promise<unknown>>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function enqueue<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const run = (chains.get(key) ?? Promise.resolve()).then(fn, fn);
-  chains.set(key, run.then(() => sleep(env.mydocIntervalMs), () => sleep(env.mydocIntervalMs)));
+  const pause = key.startsWith('mock-') ? 0 : env.mydocIntervalMs; // встроенный mock лимита не имеет
+  chains.set(key, run.then(() => sleep(pause), () => sleep(pause)));
   return run;
 }
 
@@ -47,6 +48,7 @@ export async function call<T>(
         method,
         headers: { Authorization: clinic.token, 'Content-Type': 'application/json' },
         body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: AbortSignal.timeout(20_000), // зависший запрос не блокирует очередь клиники
       }).catch(() => { throw new MyDocError('MyDoc недоступен, попробуйте позже', 503); });
       const json = (await res.json().catch(() => null)) as Envelope<T> | null;
       if (!json) throw new MyDocError(`MyDoc: некорректный ответ (${res.status})`);

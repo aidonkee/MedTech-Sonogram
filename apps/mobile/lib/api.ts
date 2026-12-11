@@ -6,7 +6,8 @@ export type * from '../../gateway/src/types';
 
 /** Адрес шлюза: EXPO_PUBLIC_API_URL ('same-origin' — веб-демо со шлюза), иначе expo.extra.apiUrl из app.json, иначе локальный шлюз (10.0.2.2 — хост для Android-эмулятора). */
 const url = process.env.EXPO_PUBLIC_API_URL || (Constants.expoConfig?.extra?.apiUrl as string | undefined);
-export const API_URL = url === 'same-origin' ? '' : url || (Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787');
+const lan = Constants.expoConfig?.hostUri?.split(':')[0]; // в Expo Go по Wi-Fi: шлюз на том же компьютере, что и Metro
+export const API_URL = url === 'same-origin' ? '' : url || (lan && !lan.endsWith('.exp.direct') ? `http://${lan}:8787` : Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787');
 
 /** SecureStore на телефоне, localStorage в веб-демо. */
 export const store = {

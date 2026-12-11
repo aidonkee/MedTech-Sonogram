@@ -9,7 +9,9 @@ export const env = {
   dbPath: process.env.DB_PATH ?? 'gateway.db',
   mydocIntervalMs: Number(process.env.MYDOC_INTERVAL_MS ?? 2000),
   mock: process.env.MOCK_MYDOC !== '0', // встроенный mock MyDoc на /mock/api
-  demo: process.env.DEMO_MODE !== '0', // OTP-код возвращается в ответе, если нет Green API
+  // OTP-код возвращается в ответе, если нет Green API. В production только явно (DEMO_MODE=1) и только на тестовых данных:
+  // с реальными пациентами это вход под любым номером.
+  demo: process.env.DEMO_MODE ? process.env.DEMO_MODE === '1' : process.env.NODE_ENV !== 'production',
   greenApi: process.env.GREEN_API_URL, // https://api.green-api.com/waInstance{id}/sendMessage/{token}
   anthropicKey: process.env.ANTHROPIC_API_KEY,
   webDir: process.env.WEB_DIR, // папка веб-сборки приложения

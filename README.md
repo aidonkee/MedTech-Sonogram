@@ -104,6 +104,9 @@ npm test
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | требования ТЗ и статус их реализации |
 | [docs/MYDOC_API.md](docs/MYDOC_API.md) | конспект API MyDoc и его пробелы |
 | [docs/QUESTIONS.md](docs/QUESTIONS.md) | вопросы экспертам |
+| [docs/AUDIT.md](docs/AUDIT.md) | аудит безопасности и готовности к сдаче |
+| [docs/BUILDS.md](docs/BUILDS.md) | деплой шлюза, Expo Go, APK, TestFlight |
+| [docs/screenshots/](docs/screenshots) | скриншоты всех экранов пациента и врача |
 | [AGENTS.md](AGENTS.md) | правила разработки |
 
 ## Лицензии

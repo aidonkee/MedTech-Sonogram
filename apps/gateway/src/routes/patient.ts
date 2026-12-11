@@ -22,8 +22,9 @@ const startTimes = (slots: { from: number; to: number }[], duration: number) =>
   });
 
 /** Неповторяемые запросы: ответ сохраняется по Idempotency-Key на сутки. */
-async function once<T>(key: string | undefined, fn: () => Promise<T>): Promise<T> {
-  if (!key) return fn();
+async function once<T>(userId: number, header: string | undefined, fn: () => Promise<T>): Promise<T> {
+  if (!header) return fn();
+  const key = `${userId}:${header}`;
   const hit = db.prepare('SELECT response FROM idempotency WHERE key = ?').get(key) as { response: string } | undefined;
   if (hit) return JSON.parse(hit.response);
   const res = await fn();
@@ -76,7 +77,7 @@ export const patient = new Hono<AuthEnv>()
   .post('/:clinicId/appointments', zValidator('json', booking), async (c) => {
     const { clinic, id } = access(c, 'patient');
     const b = c.req.valid('json');
-    const res = await once(c.req.header('Idempotency-Key'), async () => (await call<any>(clinic, 'POST', '/appointments', {
+    const res = await once(c.var.user.id, c.req.header('Idempotency-Key'), async () => (await call<any>(clinic, 'POST', '/appointments', {
       body: { branch_id: b.branchId, master_id: b.staffId, service_ids: String(b.serviceId), day: b.date, time_from: b.time,
         country_id: clinic.country_id, source: clinic.source_id, cl_id: id },
     })).Data);
@@ -126,7 +127,7 @@ export const logData = (l: any): Record<string, any> => {
   try { return (typeof l.data === 'string' ? JSON.parse(l.data) : Array.isArray(l.data) ? l.data[0] : l.data) ?? {}; } catch { return {}; }
 };
 export const notices = (log: any[]): Notice[] =>
-  log.map((l) => {
+  log.filter((l) => Number(logData(l).v2) > 0).map((l) => {
     const d = logData(l);
-    return { id: l.id, appointmentId: l.jr_id, date: dateOf(l.operation_date), text: `${VERB[l.operation_type] ?? "Изменение записи"}: ${dateOf(d.v2).split("-").reverse().join(".")} в ${hhmm(d.v3)}` };
+    return { id: l.id, appointmentId: l.jr_id, date: dateOf(l.operation_date), text: `${VERB[l.operation_type] ?? "Изменение записи"}: ${dateOf(+d.v2).split("-").reverse().join(".")} в ${hhmm(+d.v3 || 0)}` };
   }).reverse();

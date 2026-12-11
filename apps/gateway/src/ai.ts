@@ -1,5 +1,5 @@
 // Доп. функция: ИИ-помощник протокола. Врач диктует/пишет свободный текст → Claude раскладывает его по полям шаблона.
-// В ИИ уходит только текст врача и список полей — без ФИО, ИИН и телефона пациента.
+// В ИИ уходит только текст врача и список полей; приложение не подставляет ФИО, ИИН и телефон пациента.
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { Hono } from 'hono';
@@ -7,13 +7,15 @@ import { HTTPException } from 'hono/http-exception';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { env } from './env.ts';
+import type { AuthEnv } from './auth.ts';
 import { templates } from './templates/index.ts';
 
 const client = env.anthropicKey ? new Anthropic({ apiKey: env.anthropicKey }) : null;
 
-export const ai = new Hono()
+export const ai = new Hono<AuthEnv>()
   .get('/status', (c) => c.json({ enabled: !!client }))
   .post('/fill', zValidator('json', z.object({ templateId: z.string(), text: z.string().min(10).max(8000) })), async (c) => {
+    if (!(c.get('links') as { role: string }[]).some((l) => l.role === 'doctor')) throw new HTTPException(403, { message: 'Только для врачей' });
     if (!client) throw new HTTPException(503, { message: 'ИИ-помощник не настроен на сервере' });
     const { templateId, text } = c.req.valid('json');
     const t = templates.find((x) => x.id === templateId);

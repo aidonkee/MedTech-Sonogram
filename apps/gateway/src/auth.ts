@@ -60,20 +60,36 @@ async function sendWhatsApp(to: string, text: string) {
   return r.ok;
 }
 
+/** Не больше 5 неудачных входов по паролю на номер за 15 минут. */
+const fails = new Map<string, { n: number; until: number }>();
+const tooMany = (p: string) => (fails.get(p)?.until ?? 0) > Date.now() && fails.get(p)!.n >= 5;
+const failed = (p: string) => {
+  const f = fails.get(p);
+  fails.set(p, f && f.until > Date.now() ? { n: f.n + 1, until: f.until } : { n: 1, until: Date.now() + 15 * 60e3 });
+};
+
 export const auth = new Hono()
   .post('/login', zValidator('json', z.object({ phone, password: z.string().min(1) })), async (c) => {
     const { phone, password } = c.req.valid('json');
+    if (tooMany(phone)) throw new HTTPException(429, { message: 'Слишком много попыток, попробуйте через 15 минут' });
     const user = getUser(phone);
-    if (!user?.password_hash || !checkHash(password, user.password_hash)) throw new HTTPException(401, { message: 'Неверный номер или пароль' });
+    if (!user?.password_hash || !checkHash(password, user.password_hash)) {
+      failed(phone);
+      throw new HTTPException(401, { message: 'Неверный номер или пароль' });
+    }
+    fails.delete(phone);
     return c.json(await issue(user));
   })
   .post('/otp/request', zValidator('json', z.object({ phone })), async (c) => {
     const { phone } = c.req.valid('json');
+    const prev = db.prepare('SELECT expires_at, attempts FROM otp WHERE phone = ?').get(phone) as { expires_at: number; attempts: number } | undefined;
+    const alive = prev && prev.expires_at > Date.now();
+    if (alive && prev.expires_at - Date.now() > 4.5 * 60e3) throw new HTTPException(429, { message: 'Код уже отправлен, повторить можно через 30 секунд' });
     const code = String(randomInt(100000, 1000000));
-    db.prepare('INSERT OR REPLACE INTO otp VALUES (?, ?, ?, 0)').run(phone, hash(code), Date.now() + 5 * 60e3);
+    // счётчик попыток не сбрасывается новым кодом, пока не истёк прежний — перебор невозможен
+    db.prepare('INSERT OR REPLACE INTO otp VALUES (?, ?, ?, ?)').run(phone, hash(code), Date.now() + 5 * 60e3, alive ? prev.attempts : 0);
     const sent = await sendWhatsApp(phone, `MyDoc: код для входа ${code}. Никому его не сообщайте.`).catch(() => false);
     if (!sent && !env.demo) throw new HTTPException(503, { message: 'Не удалось отправить код в WhatsApp' });
-    if (!sent) console.log(`[demo] OTP for ***${phone.slice(-4)}: ${code}`);
     return c.json<OtpResponse>(sent ? { sent: true } : { sent: true, demoCode: code });
   })
   .post('/otp/verify', zValidator('json', z.object({ phone, code: z.string().length(6) })), async (c) => {
