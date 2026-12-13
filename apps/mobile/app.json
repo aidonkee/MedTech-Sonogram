@@ -47,7 +47,7 @@
       "policy": "sdkVersion"
     },
     "extra": {
-      "apiUrl": ""
+      "apiUrl": "https://mydoc-gateway-n4bo.onrender.com"
     }
   }
 }
