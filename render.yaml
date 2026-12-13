@@ -5,6 +5,11 @@ services:
     runtime: docker
     plan: free
     healthCheckPath: /health
+    # Пересборка только при изменениях шлюза: коммиты с документацией и приложением не перезапускают сервер
+    buildFilter:
+      paths:
+        - apps/gateway/**
+        - Dockerfile
     envVars:
       - key: JWT_SECRET
         generateValue: true
