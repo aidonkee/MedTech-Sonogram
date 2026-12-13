@@ -8,7 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "publish:expo-go": "eas update --channel expo-go --platform all --message \"demo\""
+    "publish:expo-go": "eas update --channel expo-go --platform all --environment production --message \"demo\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

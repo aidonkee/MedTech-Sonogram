@@ -47,7 +47,19 @@
       "policy": "sdkVersion"
     },
     "extra": {
-      "apiUrl": "https://mydoc-gateway-n4bo.onrender.com"
+      "apiUrl": "https://mydoc-gateway-n4bo.onrender.com",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f53faf55-8b22-4f07-95e2-2176736d55ec"
+      }
+    },
+    "owner": "aidyn228",
+    "updates": {
+      "url": "https://u.expo.dev/f53faf55-8b22-4f07-95e2-2176736d55ec"
     }
   }
 }
