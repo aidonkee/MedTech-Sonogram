@@ -17,7 +17,10 @@ export const app = new Hono();
 app.use('*', cors());
 app.use('*', logger((s) => console.log(s.replace(/\?.*$/, '')))); // без query-параметров в логах
 
-app.get('/health', (c) => c.json({ ok: true, clinics: clinics.all().length, mock: env.mock }));
+app.get('/health', (c) => c.json({
+  ok: true, clinics: clinics.all().length, mock: env.mock,
+  keepAlive: !!process.env.RENDER_EXTERNAL_URL, uptimeMin: Math.round(process.uptime() / 60), // без перезапуска, минут
+}));
 if (env.mock) app.route('/mock/api', mock);
 app.route('/auth', auth);
 app.use('/me/*', requireUser).use('/me', requireUser).use('/p/*', requireUser).use('/d/*', requireUser).use('/templates', requireUser).use('/ai/*', requireUser);
