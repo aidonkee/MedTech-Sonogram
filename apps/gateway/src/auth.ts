@@ -5,7 +5,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { randomInt } from 'node:crypto';
 import { db, clinics, hash, checkHash, digits, type Clinic, type Link } from './db.ts';
-import { all, call } from './mydoc/client.ts';
+import { all, call, sourceId } from './mydoc/client.ts';
 import { refs } from './mydoc/mappers.ts';
 import { env } from './env.ts';
 import type { AuthResponse, Me, OtpResponse, Role } from './types.ts';
@@ -148,7 +148,7 @@ export const account = new Hono<AuthEnv>()
     if (same && digits(same.phone) !== user.phone)
       throw new HTTPException(409, { message: 'Карта с этим ИИН уже есть в клинике с другим номером. Обратитесь в регистратуру' });
     const id = same?.id ?? (await call<{ id: number }>(clinic, 'POST', '/patients', { body: {
-      branch_id: b.branchId, source: clinic.source_id, country_id: clinic.country_id, cl_name: b.fio,
+      branch_id: b.branchId, source: await sourceId(clinic), country_id: clinic.country_id, cl_name: b.fio,
       cl_dob: b.dob.split('-').reverse().join('.'), cl_sex: b.sex, cl_phone: user.phone, cl_resident: 1, cl_iin: b.iin,
     } })).Data.id;
     addLink(user.id, clinic.id, 'patient', id);

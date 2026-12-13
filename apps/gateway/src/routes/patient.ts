@@ -4,7 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { access, type AuthEnv } from '../auth.ts';
 import { db } from '../db.ts';
-import { all, call, num } from '../mydoc/client.ts';
+import { all, call, num, sourceId } from '../mydoc/client.ts';
 import { appointment, profile, records, refs } from '../mydoc/mappers.ts';
 import { dateOf, hhmm } from '../time.ts';
 import type { BookingService, Notice, Payment, Slots, Staff } from '../types.ts';
@@ -79,7 +79,7 @@ export const patient = new Hono<AuthEnv>()
     const b = c.req.valid('json');
     const res = await once(c.var.user.id, c.req.header('Idempotency-Key'), async () => (await call<any>(clinic, 'POST', '/appointments', {
       body: { branch_id: b.branchId, master_id: b.staffId, service_ids: String(b.serviceId), day: b.date, time_from: b.time,
-        country_id: clinic.country_id, source: clinic.source_id, cl_id: id },
+        country_id: clinic.country_id, source: await sourceId(clinic), cl_id: id },
     })).Data);
     return c.json({ id: res.id as number });
   })

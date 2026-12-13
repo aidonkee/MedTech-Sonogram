@@ -18,7 +18,7 @@ export const env = {
   // Клиника из переменных окружения: на хостингах без диска база шлюза стирается при рестарте, а токен должен остаться.
   mydoc: process.env.MYDOC_TOKEN ? {
     id: process.env.MYDOC_CLINIC_ID ?? 'mydoc', name: process.env.MYDOC_CLINIC_NAME ?? 'Клиника MyDoc', token: process.env.MYDOC_TOKEN,
-    base_url: process.env.MYDOC_BASE_URL ?? 'https://api.my-doc.kz/api', country_id: Number(process.env.MYDOC_COUNTRY_ID ?? 1), source_id: Number(process.env.MYDOC_SOURCE_ID ?? 1),
+    base_url: process.env.MYDOC_BASE_URL ?? 'https://api.my-doc.kz/api', country_id: Number(process.env.MYDOC_COUNTRY_ID ?? 1), source_id: Number(process.env.MYDOC_SOURCE_ID ?? 0),
   } : null,
   aiModel: process.env.AI_MODEL ?? 'claude-opus-5-5',
 };

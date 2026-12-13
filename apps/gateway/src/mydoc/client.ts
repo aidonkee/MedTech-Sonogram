@@ -81,3 +81,7 @@ export async function all<T>(clinic: Clinic, path: string, query: Query = {}, tt
 }
 
 export const num = (v: unknown) => Number(v ?? 0);
+
+/** Источник пациента: из настроек клиники, а если не задан (0) — первый из /patientsources подписчика. */
+export const sourceId = async (clinic: Clinic) =>
+  clinic.source_id || ((await call<{ id: number }[]>(clinic, 'GET', '/patientsources', { ttl: 3600 })).Data[0]?.id ?? 0);

@@ -4,16 +4,23 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { access, type AuthEnv } from '../auth.ts';
 import { db, digits, type Clinic } from '../db.ts';
-import { all } from '../mydoc/client.ts';
+import { all, call } from '../mydoc/client.ts';
 import { appointment, profile, records, refs } from '../mydoc/mappers.ts';
 import { dayStart, hhmm, stamp, today } from '../time.ts';
 import { templates } from '../templates/index.ts';
 import { logData, notices } from './patient.ts';
 import type { PatientCard, Protocol, ScheduleDay } from '../types.ts';
 
-/** Филиалы, к которым у врача есть доступ в MyDoc (должности сотрудника). */
-const branchesOf = async (clinic: Clinic, doctorId: number) =>
-  new Set((await all<any>(clinic, '/userpositions', { user_id: doctorId }, 600)).map((p) => p.branch_id as number));
+/** Филиалы врача в MyDoc: должности сотрудника и филиалы, где он принимает по записи (должность бывает указана не везде). */
+async function branchesOf(clinic: Clinic, doctorId: number) {
+  const own = new Set((await all<any>(clinic, '/userpositions', { user_id: doctorId }, 600)).map((p) => p.branch_id as number));
+  for (const b of (await refs(clinic)).branches) {
+    if (own.has(b.id)) continue;
+    const staff = await call<any[]>(clinic, 'GET', '/bookingstaff', { query: { branch_id: b.id }, ttl: 600 }).catch(() => null);
+    if (staff?.Data.some((s) => s.id === doctorId)) own.add(b.id);
+  }
+  return own;
+}
 
 const patientById = async (clinic: Clinic, id: number) => (await all<any>(clinic, '/patients', { id }, 300))[0];
 

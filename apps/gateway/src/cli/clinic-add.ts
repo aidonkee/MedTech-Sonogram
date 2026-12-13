@@ -2,7 +2,7 @@
 // npm run clinic:add -- <id> "<Название>" <токен> [base_url] [country_id] [source_id]
 import { clinics } from '../db.ts';
 
-const [id, name, token, base_url = 'https://api.my-doc.kz/api', country = '1', source = '1'] = process.argv.slice(2);
+const [id, name, token, base_url = 'https://api.my-doc.kz/api', country = '1', source = '0'] = process.argv.slice(2);
 if (!id || !name || !token) {
   console.error('Использование: npm run clinic:add -- <id> "<Название>" <токен> [base_url] [country_id] [source_id]');
   process.exit(1);
