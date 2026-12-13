@@ -50,7 +50,7 @@ export function me(userId: number): Me {
 
 async function issue(user: User): Promise<AuthResponse> {
   await syncLinks(user);
-  const token = await sign({ uid: user.id, exp: Math.floor(Date.now() / 1000) + 30 * 86400 }, env.jwtSecret);
+  const token = await sign({ uid: user.id, phone: user.phone, exp: Math.floor(Date.now() / 1000) + 30 * 86400 }, env.jwtSecret);
   return { token, me: me(user.id) };
 }
 
@@ -108,7 +108,8 @@ export const requireUser: MiddlewareHandler<AuthEnv> = async (c, next) => {
   const token = c.req.header('Authorization')?.replace(/^Bearer /, '');
   const payload = token ? await verify(token, env.jwtSecret, 'HS256').catch(() => null) : null;
   const user = payload && (db.prepare('SELECT * FROM users WHERE id = ?').get(payload.uid as number) as User | undefined);
-  if (!user) throw new HTTPException(401, { message: 'Сессия истекла, войдите снова' });
+  // телефон в токене: если база шлюза пересоздана и id достался другому человеку, старый токен не откроет чужие данные
+  if (!user || user.phone !== payload.phone) throw new HTTPException(401, { message: 'Сессия истекла, войдите снова' });
   c.set('user', user);
   c.set('links', linksOf(user.id));
   await next();

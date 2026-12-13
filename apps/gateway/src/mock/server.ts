@@ -5,7 +5,17 @@ import { clinicA, clinicB, type Sub } from './data.ts';
 import { addDays, dateOf, dayStart, hhmm, secOf, stamp, today } from '../time.ts';
 
 export const MOCK_TOKENS = { a: 'mock-clinic-a', b: 'mock-clinic-b' };
-const subs: Record<string, Sub> = { [MOCK_TOKENS.a]: clinicA(), [MOCK_TOKENS.b]: clinicB() };
+const subs: Record<string, Sub> = {};
+let built = '';
+/** Демо-данные строятся от сегодняшней даты и пересоздаются каждый день, чтобы «сегодня» и будущие окна не устаревали. */
+const fresh = () => {
+  if (built !== today()) {
+    built = today();
+    subs[MOCK_TOKENS.a] = clinicA();
+    subs[MOCK_TOKENS.b] = clinicB();
+  }
+  return subs;
+};
 
 const ok = (c: Context, Data: unknown, Pagination: unknown = null) => c.json({ IsSuccess: true, Error: null, Data, Pagination });
 const fail = (c: Context, Error: string, status = 200) => c.json({ IsSuccess: false, Error, Data: null, Pagination: null }, status as 200);
@@ -77,7 +87,7 @@ function log(s: Sub, j: any, operation_type: number) {
 export const mock = new Hono<{ Variables: { s: Sub } }>();
 
 mock.use('*', async (c, next) => {
-  const s = subs[c.req.header('Authorization') ?? ''];
+  const s = fresh()[c.req.header('Authorization') ?? ''];
   if (!s) return fail(c, c.req.header('Authorization') ? 'Неверный токен' : 'Отсутствует обязательный заголовок Authorization', 401);
   c.set('s', s);
   await next();
