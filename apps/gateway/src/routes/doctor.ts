@@ -22,7 +22,10 @@ async function branchesOf(clinic: Clinic, doctorId: number) {
   return own;
 }
 
-const patientById = async (clinic: Clinic, id: number) => (await all<any>(clinic, '/patients', { id }, 300))[0];
+/** Пациент по id: из общего списка клиники (один запрос на 100 карт, кэш 10 минут), новых — отдельным запросом. */
+export const patients = (clinic: Clinic) => all<any>(clinic, '/patients', {}, 600);
+const patientById = async (clinic: Clinic, id: number) =>
+  (await patients(clinic)).find((p) => p.id === id) ?? (await all<any>(clinic, '/patients', { id }, 300))[0];
 
 /** Карточку видно, если пациент прикреплён к филиалу врача или записан к этому врачу. */
 async function canSee(clinic: Clinic, doctorId: number, p: any) {
