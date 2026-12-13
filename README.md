@@ -75,7 +75,7 @@ npm -w gateway run doctor:add -- clinic-1 <user_id в MyDoc> +77001234567 <па�
 
 **Тестовый сервер MyDoc.** Клиника подключается без CLI через переменные окружения шлюза: `MYDOC_TOKEN`, `MYDOC_CLINIC_NAME`, `MYDOC_SOURCE_ID` (в `apps/gateway/.env` локально или в панели хостинга). Врачи привязываются автоматически: в `/users.username` у подписчика хранится телефон сотрудника.
 
-**Деплой и сборки.** `Dockerfile` собирает шлюз и веб-версию приложения в один контейнер, `render.yaml` — готовый Blueprint для Render. Сборки для TestFlight и APK и обновления через EAS Update описаны по шагам в [`docs/BUILDS.md`](docs/BUILDS.md).
+**Деплой и сборки.** `Dockerfile` собирает шлюз, `render.yaml` — готовый Blueprint для Render. APK, ссылка для Expo Go и обновления через EAS Update описаны по шагам в [`docs/BUILDS.md`](docs/BUILDS.md).
 
 Проверки:
 ```bash

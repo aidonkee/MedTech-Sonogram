@@ -1,4 +1,4 @@
-# Render Blueprint: шлюз + веб-демо из Dockerfile. Секреты задаются в панели Render, не в репозитории.
+# Render Blueprint: шлюз из Dockerfile. Секреты задаются в панели Render, не в репозитории.
 services:
   - type: web
     name: mydoc-gateway
